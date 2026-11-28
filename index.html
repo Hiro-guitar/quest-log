@@ -1889,9 +1889,9 @@ function toolPanel(){
   if(toolSel==='restore'){
     if(!sync.url) return `<h2 class="p-title">バックアップから戻す</h2><div class="p-desc"><p>先に「PCとスマホの同期」をつないでください。つなぐと、毎日3時にGoogleドライブの「クエストログのバックアップ」フォルダへ自動で保存されます（30日分）。</p></div>`;
     return `<h2 class="p-title">バックアップから戻す</h2>
-    <div class="p-desc"><p>毎日3時に、Googleドライブの「クエストログのバックアップ」フォルダへ自動で保存しています（30日分）。間違って消したときは、戻したい日を選んでください。戻す直前の状態もバックアップしてから戻すので、やり直しもできます。</p></div>
+    <div class="p-desc"><p>毎日3時に、Googleドライブの「クエストログのバックアップ」フォルダへ自動で保存しています（30日分）。記録が消えたときは、消える前の日の「消えた記録を足し戻す」を押してください。今の記録はそのまま残し、その日にあって今はない記録（体重・睡眠・鍛錬・旅程・ルピーなど）だけを戻します。「この日に戻す」は、その日の状態に丸ごと戻します（その日より後の変更は消えます）。どちらも直前の状態をバックアップしてから行います。</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn primary" data-act="bklist">バックアップの一覧を見る</button><button class="btn" data-act="bknow">今すぐバックアップ</button></div>
-    <div class="kids" id="bkList">${bkList?(bkList.length?bkList.map(b=>`<div class="kid"><span>${esc(b.name.replace('questlog-','').replace('.json',''))}</span><button class="btn small" data-act="bkrestore" data-id="${esc(b.id)}" data-name="${esc(b.name)}">この日に戻す</button></div>`).join(''):'<div class="hint">まだバックアップがありません</div>'):''}</div>`;
+    <div class="kids" id="bkList">${bkList?(bkList.length?bkList.map(b=>`<div class="kid"><span>${esc(b.name.replace('questlog-','').replace('.json',''))}</span><span style="display:flex;gap:6px"><button class="btn small primary" data-act="bkmerge" data-id="${esc(b.id)}" data-name="${esc(b.name)}">消えた記録を足し戻す</button><button class="btn small ghost" data-act="bkrestore" data-id="${esc(b.id)}" data-name="${esc(b.name)}">この日に戻す</button></span></div>`).join(''):'<div class="hint">まだバックアップがありません</div>'):''}</div>`;
   }
   if(toolSel==='rest'){
     const t=ymd(), rested=(state.rested||{})[t], n=dayItems(t).filter(x=>!(x.s?x.s.done:x.q.done)).length;
@@ -2146,6 +2146,14 @@ document.addEventListener('click',e=>{
     case 'moonopen': $('moon').classList.remove('show'); { const mq=findQ(b.dataset.q); if(mq){ tab='list'; listCat=mq.type; selId=mq.id; editing=false; render(); } } break;
     case 'bklist': toast('読み込み中…'); gas({action:'backups'}).then(j=>{bkList=j.list; renderDetail(); toast(`${j.list.length}件のバックアップ`);}).catch(err=>toast('読み込めませんでした：'+err.message)); break;
     case 'bknow': toast('バックアップ中…'); pushData().then(()=>gas({action:'backupnow'})).then(()=>{toast('バックアップしました'); bkList=null; renderDetail();}).catch(err=>toast('失敗しました：'+err.message)); break;
+    case 'bkmerge': {
+      const nm=b.dataset.name.replace('questlog-','').replace('.json','');
+      if(!confirm(`${nm} のバックアップから、今はない記録を足し戻します。今の記録は消えません。よろしいですか？`)) break;
+      toast('足し戻しています…');
+      gas({action:'backupnow'}).catch(()=>{}).then(()=>gas({action:'restore',id:b.dataset.id})).then(j=>{
+        const data=j.data||{quests:[]}; applyState(mergeStates(state,data)); save(); schedulePush(100); toast(`${nm} から消えた記録を足し戻した`);
+      }).catch(err=>toast('足し戻せませんでした：'+err.message));
+      break;}
     case 'bkrestore': {
       const nm=b.dataset.name.replace('questlog-','').replace('.json','');
       if(!confirm(`${nm} の内容に戻します。今の内容は上書きされます（直前の状態もバックアップします）。よろしいですか？`)) break;
@@ -2337,8 +2345,8 @@ $('importFile').addEventListener('change',e=>{
   const r=new FileReader();
   r.onload=()=>{
     try{const s=JSON.parse(r.result); if(!s||!Array.isArray(s.quests)) throw 0;
-      if(!confirm(`${s.quests.length}件のチャレンジを読み込みます。今のデータは上書きされます。よろしいですか？`)) return;
-      state={xp:+s.xp||0,quests:s.quests}; selId=null; editing=false; save(); render(); toast('読み込みました');
+      if(!confirm(`${s.quests.length}件のチャレンジを読み込みます。今のデータに足して読み込みます（今の記録は消えません）。よろしいですか？`)) return;
+      /* 丸ごと置きかえると、ファイルにない記録（体重・睡眠・旅程・ルピーなど）が全部消えてしまうので、今のデータに足す */ selId=null; editing=false; applyState(mergeStates(state,{...s,pristine:false})); save(); render(); toast('読み込みました');
     }catch(err){alert('読み込めませんでした。クエストログで書き出したJSONファイルを選んでください。')}
     e.target.value='';
   };
@@ -8112,15 +8120,18 @@ function applyState(ns){
   if(editing){ renderLv(); renderHud(); renderTabs(); renderList(); } else render();
   if(window.__qlReady&&(carryOver()+moveDoToSteps())){ save(); render(); }
 }
-let pushT=null, pushing=false, pushAgain=false, syncLoaded=false;
+let pushT=null, pushing=false, pushAgain=false, syncLoaded=false, lastSrv=null;
+/* 送る前の見張り：最後に受け取った同期先の中身より、記録（体重・睡眠・旅程・ルピー・素材など）が大きく減っていたら、そのまま上書きせず、受け取った中身と合わせてから送る */
+const stSize=st=>{ const h=(st&&st.hm)||{}; return Object.keys(h.u||{}).length+Object.keys(((st||{}).plan||{}).d||{}).length+Object.keys((st||{}).mats||{}).length+Object.keys((st||{}).books||{}).length+((st||{}).rupeeEarned?1:0); };
 function schedulePush(ms=1500){ if(!sync.url||!syncLoaded) return; clearTimeout(pushT); pushT=setTimeout(pushData,ms); }
 async function pushData(){
   if(!sync.url) return; if(!syncLoaded){ loadData(); return; } if(pushing){ pushAgain=true; return; }
   pushing=true;
   try{
+    if(lastSrv&&stSize(lastSrv)>=8&&stSize(state)<stSize(lastSrv)*.6){ applyState(mergeStates(state,lastSrv)); }
     const j=await gas({action:'save',data:{...state,_rev:(sync.rev||0)+1,_v:APP_V},baseRev:sync.rev||0});
-    if(j.conflict){ sync.rev=j.rev; saveSync(); applyState(mergeStates(state,j.data||{})); pushAgain=true; }
-    else { sync.rev=j.rev; sync.dataAt=Date.now(); sync.err=''; saveSync(); refreshStatus(); }
+    if(j.conflict){ sync.rev=j.rev; saveSync(); lastSrv=j.data||null; applyState(mergeStates(state,j.data||{})); pushAgain=true; }
+    else { lastSrv=JSON.parse(JSON.stringify(state)); sync.rev=j.rev; sync.dataAt=Date.now(); sync.err=''; saveSync(); refreshStatus(); }
   }catch(err){ sync.err=String(err.message||err); saveSync(); refreshStatus(); clearTimeout(pushT); pushT=setTimeout(pushData,30000); }
   finally{ pushing=false; if(pushAgain){ pushAgain=false; schedulePush(300); } }
 }
@@ -8137,7 +8148,7 @@ async function loadData(){
     if((j.data._v||0)>APP_V){ let n=0; try{ n=+sessionStorage.getItem('ql-vreload')||0; sessionStorage.setItem('ql-vreload',n+1); }catch(e){} if(n<2){ location.reload(); return; } toast('古い版の画面です。開き直してください'); return; }
     // 読んでいる途中にほかの端末が保存すると、中身は古いのに番号だけ新しくなることがある。そのときは番号を進めずに読み直す
     const torn=j.data._rev&&j.data._rev!==j.rev;
-    const m=state.pristine ? {...j.data,pristine:false} : mergeStates(state,j.data);
+    lastSrv=j.data; const m=state.pristine ? {...j.data,pristine:false} : mergeStates(state,j.data);
     if(torn) setTimeout(loadData,2500); else { sync.rev=j.rev; sync.dataAt=Date.now(); saveSync(); }
     const needPush=fingerprint(m)!==fingerprint(j.data);
     const changed=fingerprint(m)!==fingerprint(state);
