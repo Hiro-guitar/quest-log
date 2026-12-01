@@ -4771,8 +4771,8 @@ function pWorld(k){ pSeedRoad(k); const key=k+'|'+pOff.toFixed(4); if(pWorldMemo
   const heatUV=(u,v)=>{ const fx=u/LVS, fy=v/LVS, i=Math.floor(fx), j=Math.floor(fy), a=fx-i, b=fy-j; return (htCell(i,j)*(1-a)+htCell(i+1,j)*a)*(1-b)+(htCell(i,j+1)*(1-a)+htCell(i+1,j+1)*a)*b; };
   const BG=.2, bC=new Map(), bG=(i,j)=>{ const kk=i*100003+j; let w=bC.get(kk); if(!w){ w=Float32Array.from(pBiomeW(mir(i*BG),j*BG)); const h=heatUV(i*BG,j*BG); if(h>w[0]){ const rest=1-w[0], k2=rest>1e-4?(1-h)/rest:0; for(let c=1;c<4;c++) w[c]*=k2; w[0]=h; } bC.set(kk,w); } return w; };
   const bUV=(u,v)=>{ const fx=u/BG, fy=v/BG, i=Math.floor(fx), j=Math.floor(fy), a=fx-i, b=fy-j, A=bG(i,j), B=bG(i+1,j), C2=bG(i,j+1), D=bG(i+1,j+1), o=new Float32Array(4); for(let c=0;c<4;c++) o[c]=(A[c]*(1-a)+B[c]*a)*(1-b)+(C2[c]*(1-a)+D[c]*a)*b; return o; };
-  const FBI={volc:0,desert:1,wet:2,snow:3}[new URLSearchParams(location.search).get('lkbio')];
-  const bAt=(x,y)=>{ if(FBI!=null){ const o=new Float32Array(4); o[FBI]=1; return o; } return bUV(uOf(x),vAt(y)); };
+  const FBI={volc:0,desert:1,wet:2,snow:3,green:-1}[new URLSearchParams(location.search).get('lkbio')];
+  const bAt=(x,y)=>{ if(FBI!=null){ const o=new Float32Array(4); if(FBI>=0) o[FBI]=1; return o; } return bUV(uOf(x),vAt(y)); };
   // 平原（ハイラル平原・風見の丘のような草原）：数kmにわたって木のない、ゆるやかにうねる草の野。緑の土地だけ（砂漠・雪・火山・湿原にはない）
   const plF=(x,y,b)=>{ b=b||bAt(x,y); const g=sm(.3,.12,Math.max(b[0],b[1],b[2],b[3])); if(g<=0) return 0; return g*sm(.48,.56,pn(x,y,6500,17,5)*.85+pn(x,y,1400,23,8)*.15); };
   /* 森の濃さ（0〜1）：ブレワイのように丘や山の斜面・高い所は木がびっしり、低い平らな所はまばら。大きなまだらで森と草地が分かれる。平原・砂漠・火山には生えない */
@@ -5383,38 +5383,34 @@ void main() {`)
     const t=new T.CanvasTexture(cv); t.colorSpace=T.SRGBColorSpace; return t; })();
   /* 針葉樹の種類：0モミ（段になった枝が水平にひろがる円錐）1トウヒ（枝先が垂れ下がる、細く高い）2スギ（まっすぐ高く、細長い樹冠、赤茶の幹）
      3アカマツ（赤い曲がった幹、上の方に平たい葉の房がいくつか）4カラマツ（明るい緑でまばら、秋に黄金色、冬は葉が落ちる）。葉の板（n）と幹・枝（w）に分けて作る */
-  const CKP=[{nm:'fir',sk:14,TOP:14.5,cb:.08,R0:3.9,ex:1.0,TI:20,k0:20,k1:8,dr:.22,wd:1.2,col:[.07,.15,.13],tr:[.36,.3,.25]},
-    {nm:'spruce',sk:15,TOP:17,cb:.06,R0:3.6,ex:1.05,TI:22,k0:20,k1:8,dr:.24,wd:1.15,col:[.06,.13,.12],tr:[.32,.27,.23]},
-    {nm:'sugi',sk:12,TOP:21,cb:.26,R0:2.8,ex:.75,TI:28,k0:12,k1:6,dr:.14,wd:1.0,col:[.1,.16,.08],tr:[.46,.27,.18]},
+  const CKP=[{nm:'fir',trR:.3,TOP:15,cb:.28,R0:3.6,ex:1.0,TI:19,k0:18,k1:7,dr:.18,wd:1.1,stub:12,col:[.07,.15,.13],tr:[.36,.3,.25]},
+    {nm:'spruce',trR:.32,TOP:18,cb:.26,R0:3.3,ex:1.05,TI:21,k0:18,k1:7,dr:.3,wd:1.0,stub:14,col:[.06,.13,.12],tr:[.32,.27,.23]},
+    {nm:'sugi',trR:.3,TOP:24,cb:.55,R0:2.4,ex:.8,TI:26,k0:15,k1:7,dr:.12,wd:1.0,stub:16,col:[.1,.16,.08],tr:[.46,.27,.18]},
     {nm:'pine',TOP:15.5,pine:1,cb:.42,np:10,pr:3.0,col:[.08,.17,.1],tr:[.58,.32,.2]},
-    {nm:'larch',TOP:18,cb:.16,R0:3.0,ex:1.0,TI:26,k0:9,k1:4,dr:.1,wd:.85,col:[.17,.3,.09],tr:[.38,.3,.24]}, /* 5クロマツ：海べ。黒っぽい幹が大きく傾き、濃い緑の葉の房 */ {nm:'kuro',TOP:12,pine:1,lean:1.6,cb:.3,np:11,pr:3.6,col:[.05,.12,.07],tr:[.3,.26,.23]}];
+    {nm:'larch',trR:.28,TOP:18,cb:.16,R0:3.0,ex:1.0,TI:26,k0:9,k1:4,dr:.1,wd:.85,col:[.17,.3,.09],tr:[.38,.3,.24]}, /* 5クロマツ：海べ。黒っぽい幹が大きく傾き、濃い緑の葉の房 */ {nm:'kuro',TOP:12,pine:1,lean:1.6,cb:.3,np:11,pr:3.6,col:[.05,.12,.07],tr:[.3,.26,.23]}];
   const conifBuild=(p,ki)=>{ const rr=pRng('conif'+ki,7), up=new T.Vector3(0,1,0), Pn=[],Nn=[],Cn=[],Un=[], Pw=[],Nw=[],Cw=[],Uw=[];
     const pushN=(q,n,c,u,v)=>{ Pn.push(q.x,q.y,q.z); Nn.push(n.x,n.y,n.z); Cn.push(c[0],c[1],c[2]); Un.push(u,.5+.5*v); }; /* 絵の上半分（小枝の板）。すそは v を -1〜0 で渡して下半分を使う */
     const col=lt=>[p.col[0]*(1+1.6*lt),p.col[1]*(1+1.5*lt),p.col[2]*(1+1.3*lt)];
-    const card=(base,tip,w,o,lb,lt)=>{ const ax=tip.clone().sub(base).normalize(), sd=new T.Vector3().crossVectors(ax,up); if(sd.lengthSq()<1e-4) sd.set(1,0,0); sd.normalize(); const nm=o.clone().multiplyScalar(.55).addScaledVector(up,.6).normalize();
+    const card=(base,tip,w,o,lb,lt,tw)=>{ const ax=tip.clone().sub(base).normalize(), sd=new T.Vector3().crossVectors(ax,up); if(sd.lengthSq()<1e-4) sd.set(1,0,0); sd.normalize(); if(tw) sd.applyAxisAngle(ax,tw); /* 板を枝の軸のまわりにひねる（真横から見て線にならないように） */ const nm=o.clone().multiplyScalar(.55).addScaledVector(up,.6).normalize();
       for(const [sv,lift] of [[sd,0],[new T.Vector3().crossVectors(sd,ax).normalize(),1]]){ const s2=sv.clone().multiplyScalar(lift?w*.55:w), b0=base.clone().addScaledVector(s2,-.25), b1=base.clone().addScaledVector(s2,.25), t0=tip.clone().addScaledVector(s2,-1), t1=tip.clone().addScaledVector(s2,1);
         for(const [q,u,v,l] of [[b0,0,0,lb],[t0,1,0,lt],[t1,1,1,lt],[b0,0,0,lb],[t1,1,1,lt],[b1,0,1,lb]]) pushN(q,nm,col(l),u,v); } };
     const addW=(g,c)=>{ g=g.toNonIndexed(); const a=g.attributes.position, n=g.attributes.normal, uv=g.attributes.uv; for(let i=0;i<a.count;i++){ Pw.push(a.getX(i),a.getY(i),a.getZ(i)); Nw.push(n.getX(i),n.getY(i),n.getZ(i)); Cw.push(c[0],c[1],c[2]); Uw.push(uv.getX(i),uv.getY(i)*3); } };
     const limb=(a,b,r0,r1,c)=>{ const d=b.clone().sub(a), l=d.length(), g=new T.CylinderGeometry(r1,r0,l,l<2?3:5,1,true).translate(0,l/2,0); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(up,d.normalize())); g.translate(a.x,a.y,a.z); addW(g,c); };
     if(!p.pine){ const TOP=p.TOP;
       // 幹：根元が太く、てっぺんまで細くなる
-      const TH=TOP*(p.nm==='larch'?.8:.84), tg=new T.CylinderGeometry(.08,.5*TOP/15,TH,6,2,false).translate(0,TH/2,0); { const ps=tg.attributes.position; for(let i=0;i<ps.count;i++){ const y=ps.getY(i); if(y<.6){ ps.setX(i,ps.getX(i)*1.35); ps.setZ(i,ps.getZ(i)*1.35); } } } addW(tg,p.tr);
-      // 段ごとの枝（輪生）。下の段ほど長く、てっぺんへ細くなる。少し不揃いに
-      for(let t=0;t<p.TI;t++){ const ht=t/(p.TI-1), y=TOP*(p.cb+(1-p.cb)*.97*ht)+(rr()-.5)*.25, R=p.R0*Math.pow(1-ht,p.ex)*(.9+.2*Math.sin(t*1.7))+.2, k=Math.max(3,Math.round(p.k0-(p.k0-p.k1)*ht));
-        for(let q=0;q<k;q++){ const a=(q+rr()*.7+t*.61)/k*6.2832, L=R*(.75+rr()*.4); if(L<.25) continue; const o=new T.Vector3(Math.cos(a),0,Math.sin(a)), base=new T.Vector3(0,y,0).addScaledVector(o,.12), tip=base.clone().addScaledVector(o,L); tip.y+=L*(.08-p.dr*(.5+.5*(1-ht))*(.7+rr()*.5));
+      const TH=TOP*(p.nm==='larch'?.8:.84), tg=new T.CylinderGeometry(.06,(p.trR||.5*TOP/15),TH,7,2,false) /* 幹の太さ：森の木は細め（直径60cmほど） */.translate(0,TH/2,0); { const ps=tg.attributes.position; for(let i=0;i<ps.count;i++){ const y=ps.getY(i); if(y<.6){ ps.setX(i,ps.getX(i)*1.35); ps.setZ(i,ps.getZ(i)*1.35); } } } addW(tg,p.tr);
+      // 森の中の木：日の当たらない下の枝は枯れ落ちて、幹に短い枯れ枝が残る
+      if(p.stub){ const CBy=TOP*p.cb; for(let i=0;i<p.stub;i++){ const y=CBy*(.18+.8*rr()), a=rr()*6.2832, o=new T.Vector3(Math.cos(a),0,Math.sin(a)), L=(.3+rr()*.9)*(.4+.6*y/CBy), b=new T.Vector3(0,y,0).addScaledVector(o,.1), tp=b.clone().addScaledVector(o,L); tp.y-=L*(.1+rr()*.35); limb(b,tp,.06,.02,[.3,.27,.24]); } }
+      // 段ごとの枝（輪生）：段の高さ・長さ・本数を不揃いにし、ところどころ段が抜ける。片側の枝が長い（日の当たる側）。板は枝の軸のまわりにひねる
+      { const lean=rr()*6.2832, asym=.2; for(let t=0;t<p.TI;t++){ if(t>1&&t<p.TI-3&&rr()<.13) continue; const ht=t/(p.TI-1), y=TOP*(p.cb+(1-p.cb)*.96*ht)+(rr()-.5)*.55, R=p.R0*Math.pow(1-ht,p.ex)*(.7+.45*rr())+.2, k=Math.max(3,Math.round((p.k0-(p.k0-p.k1)*ht)*(.75+.4*rr())));
+        for(let q=0;q<k;q++){ const a=(q+rr()*.8+t*.61)/k*6.2832, L=R*(.6+rr()*.55)*(1+asym*Math.cos(a-lean)); if(L<.25) continue; const o=new T.Vector3(Math.cos(a),0,Math.sin(a)), base=new T.Vector3(0,y,0).addScaledVector(o,.12), tip=base.clone().addScaledVector(o,L); tip.y+=L*(.1-p.dr*(.5+.5*(1-ht))*(.6+rr()*.7));
           if(L>1.2&&ht<.8&&p.nm!=='larch'&&(t+q)%3===0) limb(base,base.clone().lerp(tip,.75),.06*TOP/15+.03,.02,p.tr.map(v=>v*.85));
-          card(base,tip,Math.max(.4,L*p.wd),o,.12+.2*ht,Math.min(1,.5+.35*ht+.15*rr()));
-          if(p.dr>.4&&L>1.4&&q%2===0){ const mid=base.clone().lerp(tip,.55); card(mid,mid.clone().addScaledVector(o,L*.25).add(new T.Vector3(0,-L*.45,0)),L*.3,o,.2,.6); } /* トウヒ：垂れ下がる小枝 */ } }
-      // 段の枝のすそ：枝の段ごとに、内から外へ垂れながら広がる枝の層（横から見ても板が線にならず、段の重なりが厚く見える）。縁は枝先のぎざぎざ
-      if(p.sk){ const NS=p.sk; for(let t=0;t<NS;t++){ const ht=t/(NS-1+.6), y=TOP*(p.cb+(1-p.cb)*.9*ht)+.15, R=(p.R0*Math.pow(1-ht,p.ex)+.25)*1.08, dp=R*(.32+p.dr*.5), S=Math.max(7,Math.round(14-6*ht)), a0=rr()*6.28;
-          for(let q=0;q<S;q++){ const ra=[], an=[a0+q/S*6.2832,a0+(q+1)/S*6.2832], jr=[.72+.5*rr(),.72+.5*rr()];
-            const P=(k,f)=>{ const rad=f?R*jr[k]:.18, o=new T.Vector3(Math.cos(an[k]),0,Math.sin(an[k])); const v=o.clone().multiplyScalar(rad); v.y=y-(f?dp*(.8+.4*jr[k]-.2):0)+(f?0:.05); return v; };
-            const nr=k=>new T.Vector3(Math.cos(an[k])*dp,R,Math.sin(an[k])*dp).normalize();
-            const v0=-1+(q%2)*.5, v1=v0+.5; // 1マスで下半分の半分ずつ（枝先の房が3つずつ）
-            const lo=Math.min(1,.45+.4*ht+.1*rr()); for(const [k,f] of [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]]) pushN(P(k,f),nr(k),col(f?lo:.1),f,k?v1:v0); } } }
-      const tt=new T.ConeGeometry(.34,TOP*.08,6).translate(0,TOP-TOP*.04+.1,0).toNonIndexed(), qp=tt.attributes.position, qn=tt.attributes.normal; for(let i=0;i<qp.count;i++) pushN(new T.Vector3().fromBufferAttribute(qp,i),new T.Vector3().fromBufferAttribute(qn,i),col(.5),.06,.5);
+          card(base,tip,Math.max(.4,L*p.wd),o,.12+.2*ht,Math.min(1,.5+.35*ht+.15*rr()),(rr()-.5)*1.4);
+          if(L>1&&p.nm!=='larch'){ for(const sg of [-1,1]){ if(rr()<.12) continue; const mid=base.clone().lerp(tip,.35+.3*rr()), o2=o.clone().applyAxisAngle(up,sg*(.5+.4*rr())), t2=mid.clone().addScaledVector(o2,L*(.35+.25*rr())); t2.y+=L*(.05-p.dr*.4*rr()); card(mid,t2,Math.max(.35,L*p.wd*.6),o2,.25+.2*ht,Math.min(1,.55+.35*ht+.1*rr()),(rr()-.5)*1.6); } } /* 枝の途中から出る小枝（すき間を埋める） */ } } }
+      // てっぺん：細い芯の枝に、小さな枝が少し（尖った円錐は付けない）
+      for(let i=0;i<3;i++){ const a=i*2.1+rr(), o=new T.Vector3(Math.cos(a),0,Math.sin(a)); card(new T.Vector3(0,TOP*.9,0),new T.Vector3(o.x*.15,TOP+.3,o.z*.15),.55,o,.4,.75,a); }
       // 芯（すき間の暗い内側）：密な種類だけ
-      if(p.nm!=='larch'){ const core=new T.ConeGeometry(p.R0*.55,TOP*(1-p.cb)*.92,6,1,true).translate(0,TOP*p.cb+TOP*(1-p.cb)*.46,0).toNonIndexed(), cp=core.attributes.position, cn=core.attributes.normal; for(let i=0;i<cp.count;i++) pushN(new T.Vector3().fromBufferAttribute(cp,i),new T.Vector3().fromBufferAttribute(cn,i),col(.13),.06,.5); }
+      if(p.nm==='__nocore'){ const core=new T.ConeGeometry(p.R0*.32,TOP*(1-p.cb)*.85,6,1,true).translate(0,TOP*p.cb+TOP*(1-p.cb)*.46,0).toNonIndexed(), cp=core.attributes.position, cn=core.attributes.normal; for(let i=0;i<cp.count;i++) pushN(new T.Vector3().fromBufferAttribute(cp,i),new T.Vector3().fromBufferAttribute(cn,i),col(.13),.06,.5); }
     } else { // アカマツ：途中でゆるく曲がる赤い幹、下の方は枝が落ちて幹だけ。上の方に、平たい葉の房（雲のような段）が数段
       const TOP=p.TOP, lean=new T.Vector3(.9,0,.35).normalize(), pts=[]; for(let i=0;i<=6;i++){ const t=i/6; pts.push(new T.Vector3(lean.x*Math.sin(t*1.8)*1.1*(p.lean||1),t*TOP*.86,lean.z*Math.sin(t*1.8)*1.1*(p.lean||1))); }
       for(let i=0;i<6;i++) limb(pts[i],pts[i+1],(p.nm==='kuro'?.55:.42)*(1-i/7)+.08,(p.nm==='kuro'?.55:.42)*(1-(i+1)/7)+.06,i<2?[.42,.28,.2]:p.tr);
@@ -5684,15 +5680,17 @@ void main() {`)
       if(!con){ const ck=coastK(x,y); if(ck>.05&&fract1(x*.0193+y*.0711)<ck*1.15){ vi=tropAt(y)?8:fract1(x*.311+y*.173)<.6?13:8; } } /* 海沿いは、潮風に強いクロマツの林と、常緑の木（タブ・ウバメガシ）。紅葉する木は内陸へ */
       const sc={5:1.0,6:1.05,7:.9,8:1.0,9:.95}[vi]; if(con) vi=coastK(x,y)>.4&&tropAt(y)?8:10+(coastK(x,y)>.4?3:conK(x,y,e,b)); if(vi===13&&coastK(x,y)>.05) vi=15; /* 15＝海べのクロマツ（色の濃い葉） */ return [vi,(.85+r7*.5)*(9+r8*4)/10*1.4*(1+.5*pl)*(con?1:sc?sc:vi===3?1.25:1.1)*(.55+.45*ed)]; };
   
-  const treesFor=(tileG,yA,P,XA,XB,near,nx,fz,tR)=>{ const all=[], RLm=190, NREAL=600;
+  const treesFor=(tileG,yA,P,XA,XB,near,nx,fz,tR)=>{ const all=[], RLm=190, NREAL=600, pSeen=new Set();
     for(let q=0;q<10800;q++){ const x=XA+tR()*(XB-XA), y=yA+tR()*P, f=pn(x,y,70,11,4), rr=[tR(),tR(),tR()], r6=tR(), r7=tR(), r8=tR(), rot=tR()*6.28; if(f<.02) continue; const e=hAt(x,y); if(e<1.5) continue; const dr=Math.abs(x-rX(y)); if(dr<Math.max(4.6,RT(y).w*2.9)||onBr(x,y,8)) continue; if(paddyW(x,y)>.15) continue; /* けもの道は木のすぐ脇を通る */
       const i=Math.round((x-XA)/ST), j=Math.round((y-yA)/ST), ny=near.attributes.normal.array[(j*nx+i)*3+1], b=bAt(x,y), ok=treeOK(x,y,e,ny,b,f,rr); if(!ok) continue; if(nearMon(x,y,6)) continue;
-      const [vi,s]=treeKind(x,y,e,b,ok[0],ok[1],ok[2],r6,r7,r8,ok[3]); all.push([x,y,e,vi,s,rot,r7,dr]); const tr=.3+.35*s; obsAdd({t:0,x,y,r:tr},x,y,tr); if(all.length>=5200) break; }
+      let [vi,s]=treeKind(x,y,e,b,ok[0],ok[1],ok[2],r6,r7,r8,ok[3]);
+      if(vi===12){ /* スギは植林：等間隔の列に植わり、同じくらいの高さでそろう（1本ずつ混ぜて生えた森にしない） */ const G=3.8, gx=Math.round(x/G), gy=Math.round(y/G), key=gx+','+gy; if(pSeen.has(key)) continue; pSeen.add(key); const jx=(fract1(gx*.37+gy*.71)-.5)*.5, jy=(fract1(gx*.53+gy*.29)-.5)*.5; const x2=gx*G+jx, y2=gy*G+jy, e2=hAt(x2,y2); if(Math.abs(x2-rX(y2))<Math.max(4.6,RT(y2).w*2.9)) continue; all.push([x2,y2,e2,vi,1.25*(.93+.14*r7),rot,r7,Math.abs(x2-rX(y2))]); const tr2=.3+.35*s; obsAdd({t:0,x:x2,y:y2,r:tr2},x2,y2,tr2); if(all.length>=5200) break; continue; }
+      all.push([x,y,e,vi,s,rot,r7,dr]); const tr=.3+.35*s; obsAdd({t:0,x,y,r:tr},x,y,tr); if(all.length>=5200) break; }
     all.sort((a,b)=>a[7]-b[7]); const sp=[], im=[]; for(const t of all){ if(t[7]<RLm&&sp.length<NREAL) sp.push(t); else im.push(t); }
     const CI=CK.map((g,k)=>{ /* k＝針葉樹の種類（4カラマツだけ秋に色づく葉） */ const n=sp.filter(s=>s[3]===10+k).length; return n?{a:0,N:new T.InstancedMesh(g.n,k===4?mCL:mC,n),W:new T.InstancedMesh(g.w,mCW,n)}:null; }), iC=new T.Group(), M=new T.Matrix4(), Q=new T.Quaternion(), V=new T.Vector3(), Sc=new T.Vector3(), up=new T.Vector3(0,1,0), cA=c3([128,172,60]), cB=c3([150,190,72]), cc2=new T.Color();
     const vkOf=(x,y)=>{ const q=Math.sin(x*41.31+y*17.77)*43758.5453; return Math.floor((q-Math.floor(q))*NVAR); };
     const IB=BV.map((bv,vi)=>{ if(!bv) return null; return bv.map((b,k)=>{ const n=sp.filter(s=>s[3]===vi&&vkOf(s[0],s[1])===k).length, tm2=TM[vi]; return n?{n,a:0,R:new T.InstancedMesh(b.canopy,tm2.mR,n),L:new T.InstancedMesh(b.leafCards,tm2.mL,n),T:new T.InstancedMesh(b.trunk,tm2.mT,n),TL:new T.InstancedMesh(b.trunkLo,tm2.mT,n)}:null; }); });
-    const Qt=new T.Quaternion(), Vt=new T.Vector3(); let c=0; sp.forEach(([x,y,e,vi,s,r,rv])=>{ Q.setFromAxisAngle(up,r); Sc.set(s,s,s); if(vi<10){ /* 1本ずつ形を変える：横幅・高さ・傾きを少しずつ */ const h=k=>{ const q=Math.sin(x*12.9898+y*78.233+k*37.7)*43758.5453; return q-Math.floor(q); }; Sc.set(s*(.84+.32*h(1)),s*(.86+.28*h(2)),s*(.84+.32*h(3))); Q.multiply(Qt.setFromAxisAngle(Vt.set(1,0,0),(h(4)-.5)*.16)); } V.set(X(x),e-.4,Z(y)); M.compose(V,Q,Sc); if(vi>=10){ const B=CI[vi-10], a=B.a++; B.N.setMatrixAt(a,M); B.W.setMatrixAt(a,M); B.N.setColorAt(a,cc2.setRGB(.9+rv*.2,.92+rv*.16,.9+rv*.14)); B.W.setColorAt(a,cc2.setRGB(1,1,1)); } else { const B=IB[vi][vkOf(x,y)], a=B.a++; B.R.setMatrixAt(a,M); B.L.setMatrixAt(a,M); B.T.setMatrixAt(a,M); B.TL.setMatrixAt(a,M); { const lc=LCOL[vi]||LCOL[0]; B.R.setColorAt(a,cc2.copy(c3(lc[0])).lerp(c3(lc[1]),rv)); } B.L.setColorAt(a,cc2); } });
+    const Qt=new T.Quaternion(), Vt=new T.Vector3(); let c=0; sp.forEach(([x,y,e,vi,s,r,rv])=>{ Q.setFromAxisAngle(up,r); Sc.set(s,s,s); if(vi<10){ /* 1本ずつ形を変える：横幅・高さ・傾きを少しずつ */ const h=k=>{ const q=Math.sin(x*12.9898+y*78.233+k*37.7)*43758.5453; return q-Math.floor(q); }; Sc.set(s*(.84+.32*h(1)),s*(.86+.28*h(2)),s*(.84+.32*h(3))); Q.multiply(Qt.setFromAxisAngle(Vt.set(1,0,0),(h(4)-.5)*.16)); } else { /* 針葉樹も1本ずつ：太り具合・高さ・わずかな傾き */ const h=k=>{ const q=Math.sin(x*12.9898+y*78.233+k*37.7)*43758.5453; return q-Math.floor(q); }; const wdt=.82+.36*h(1); Sc.set(s*wdt,s*(.85+.32*h(2)),s*wdt); Q.multiply(Qt.setFromAxisAngle(Vt.set(1,0,0),(h(4)-.5)*.07)); } V.set(X(x),e-.4,Z(y)); M.compose(V,Q,Sc); if(vi>=10){ const B=CI[vi-10], a=B.a++; B.N.setMatrixAt(a,M); B.W.setMatrixAt(a,M); B.N.setColorAt(a,cc2.setRGB(.9+rv*.2,.92+rv*.16,.9+rv*.14)); B.W.setColorAt(a,cc2.setRGB(1,1,1)); } else { const B=IB[vi][vkOf(x,y)], a=B.a++; B.R.setMatrixAt(a,M); B.L.setMatrixAt(a,M); B.T.setMatrixAt(a,M); B.TL.setMatrixAt(a,M); { const lc=LCOL[vi]||LCOL[0]; B.R.setColorAt(a,cc2.copy(c3(lc[0])).lerp(c3(lc[1]),rv)); } B.L.setColorAt(a,cc2); } });
     CI.forEach(B=>{ if(B) iC.add(B.N,B.W); }); iC.children.forEach(m=>{ m.castShadow=true; m.receiveShadow=true; }); tileG.userData.trees=sp.filter(q=>q[3]<10).map(q=>[X(q[0]),q[2]-.4,Z(q[1]),q[3],q[4]]); const ms=[iC]; IB.forEach(BB=>BB&&BB.forEach(B=>{ if(B){ ms.push(B.R,B.L,B.T,B.TL); (tileG.userData.leafM||(tileG.userData.leafM=[])).push(B.L); (tileG.userData.tHi||(tileG.userData.tHi=[])).push(B.T); (tileG.userData.tLo||(tileG.userData.tLo=[])).push(B.TL); B.TL.visible=false; } })); ms.forEach(m=>{ m.castShadow=!(tileG.userData.leafM||[]).includes(m); m.receiveShadow=true; tileG.add(m); }); /* 葉の板は影を落とさない（影は房のかたまりが落とす。軽くするため） */
     if(im.length) tileG.add(IMP.inst(im.map(([x,y,e,vi,s,r,rv])=>[vi,x,y,e,s,rv,1e9]))); };
   // ---- 遠くの森：足もとの区画（本物の木がある所）の外にも、本物の木を横から写した絵の板を立てて、山や丘の森を地平の手前まで続ける。
